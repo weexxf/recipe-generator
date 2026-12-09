@@ -207,3 +207,27 @@ button:active {
     overflow-wrap: anywhere;
     flex: 1;
 }
+/* Анімація перемішування рецептів */
+@keyframes shuffle {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.recipe-spinner {
+    font-size: 40px;
+    display: inline-block;
+    animation: shuffle 1s linear infinite;
+}
+
+#loading-status {
+    text-align: center;
+    color: #a65300;
+}
+
+#loading-status[hidden] {
+    display: none;
+}

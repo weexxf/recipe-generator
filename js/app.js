@@ -102,6 +102,7 @@ async function migrateFavorites() {
 }
 
 async function loadRecipe() {
+    if (!loadingStatus.hidden) return;
     loadingStatus.hidden = false;
     errorMessage.hidden = true;
     generateButton.disabled = true;
