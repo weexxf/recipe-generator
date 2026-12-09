@@ -240,11 +240,13 @@ const vueApp = Vue.createApp({
             });
 
             this.favorites = await getAllItems();
+            saveToLocalStorage(this.favorites);
         },
 
         async removeFavorite(id) {
             await deleteItem(id);
             this.favorites = await getAllItems();
+            saveToLocalStorage(this.favorites);
         },
 
         regenerateRecipe() {
