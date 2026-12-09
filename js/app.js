@@ -187,7 +187,7 @@ vegetarianCheckbox.addEventListener('change', loadRecipe);
 loadRecipe();
 
 const RandomRecipeCard = {
-    props: ['recipe'],
+    props: ['recipe', 'detailMode'],
     emits: ['regenerate', 'add-favorite'],
 
     template: `
@@ -204,10 +204,10 @@ const RandomRecipeCard = {
             </p>
             <p v-if="recipe.instructions">{{ recipe.instructions }}</p>
 
-            <button type="button" @click="$emit('regenerate')">
+            <button v-if="!detailMode" type="button" @click="$emit('regenerate')">
                 Ще!
             </button>
-            <button type="button" @click="$emit('add-favorite', recipe)">
+            <button v-if="!detailMode" type="button" @click="$emit('add-favorite', recipe)">
                 Додати до улюблених
             </button>
         </article>
@@ -219,13 +219,91 @@ function saveToLocalStorage(items) {
     localStorage.setItem('favorites', json);
 }
 
+// Таблиця маршрутів застосунку
+const routes = [
+    { path: '/', view: renderHome },
+    { path: '/favorites', view: renderFavorites },
+    { path: '/recipe/:id', view: renderRecipeDetail }
+];
+
+function renderHome() {
+    vm.page = 'home';
+}
+
+function renderFavorites() {
+    vm.page = 'favorites';
+}
+
+function renderRecipeDetail(params) {
+    const recipe = vm.favorites.find(
+        item => String(item.id) === params.id
+    );
+
+    if (!recipe) {
+        vm.page = 'not-found';
+        return;
+    }
+
+    vm.selectedRecipe = {
+        ...recipe,
+        image: recipe.imageUrl
+    };
+
+    vm.page = 'detail';
+}
+
+function matchRoute(path) {
+    const pathParts = path.split('/').filter(Boolean);
+
+    for (const route of routes) {
+        const routeParts = route.path.split('/').filter(Boolean);
+
+        if (routeParts.length !== pathParts.length) {
+            continue;
+        }
+
+        const params = {};
+
+        const isMatch = routeParts.every((part, i) => {
+            if (part.startsWith(':')) {
+                params[part.slice(1)] = pathParts[i];
+                return true;
+            }
+
+            return part === pathParts[i];
+        });
+
+        if (isMatch) {
+            return { view: route.view, params };
+        }
+    }
+
+    return null;
+}
+
+function renderRoute() {
+    const path = location.hash.slice(1) || '/';
+    const route = matchRoute(path);
+
+    if (route) {
+        route.view(route.params);
+    } else {
+        vm.page = 'not-found';
+    }
+
+    document.querySelector('#generate').hidden =
+        vm.page !== 'home';
+}
+
 const vueApp = Vue.createApp({
     components: { RandomRecipeCard },
     data() {
         return {
             recipes: [],
             favorites: [],
-            currentRecipe: null
+            currentRecipe: null,
+            page: 'home',
+            selectedRecipe: null
         };
     },
     methods: {
@@ -259,6 +337,7 @@ const vueApp = Vue.createApp({
         try {
             await migrateFavorites();
             this.favorites = await getAllItems();
+            renderRoute();
         } catch (error) {
             console.error(error);
             alert('Не вдалося відкрити IndexedDB.');
@@ -267,7 +346,7 @@ const vueApp = Vue.createApp({
 
     template: `
         <div>
-            <section id="recipe">
+            <section id="recipe" v-if="page === 'home'">
                 <h2>Перегляд рецепта</h2>
 
                 <random-recipe-card
@@ -278,7 +357,7 @@ const vueApp = Vue.createApp({
                 ></random-recipe-card>
             </section>
 
-            <section id="history">
+            <section id="history" v-if="page === 'home'">
                 <h2>Історія згенерованих рецептів</h2>
 
                 <p>Згенеровано рецептів за сеанс:
@@ -297,7 +376,7 @@ const vueApp = Vue.createApp({
                 </div>
             </section>
 
-            <section id="favorites">
+            <section id="favorites" v-if="page === 'favorites'">
             <h2>Улюблені рецепти</h2>
 
             <p v-if="favorites.length === 0">
@@ -311,7 +390,11 @@ const vueApp = Vue.createApp({
                     class="history-card"
                 >
                     <img :src="item.imageUrl" :alt="item.name">
-                    <h3>{{ item.name }}</h3>
+                    <h3>
+                        <a :href="'#/recipe/' + item.id" data-link>
+                            {{ item.name }}
+                        </a>
+                    </h3>
 
                     <button type="button" @click="removeFavorite(item.id)">
                         Видалити
@@ -319,8 +402,41 @@ const vueApp = Vue.createApp({
                 </article>
             </div>
         </section>
+        <section v-if="page === 'detail' && selectedRecipe">
+            <h2>Перегляд улюбленого рецепта</h2>
+
+            <random-recipe-card
+                :recipe="selectedRecipe"
+                :detail-mode="true"
+            ></random-recipe-card>
+
+            <a href="#/favorites" data-link class="back-link">
+                Повернутися до улюблених
+            </a>
+        </section>
+
+        <section v-if="page === 'not-found'">
+            <h2>404 - Сторінку не знайдено</h2>
+
+            <a href="#/" data-link class="back-link">
+                Повернутися на головну
+            </a>
+        </section>
         </div>
     `
 });
 
 const vm = vueApp.mount('#vue-app');
+
+window.addEventListener('hashchange', renderRoute);
+
+document.addEventListener('click', event => {
+    const link = event.target.closest('a[data-link]');
+
+    if (!link) return;
+
+    event.preventDefault();
+    location.hash = link.getAttribute('href');
+});
+
+renderRoute();

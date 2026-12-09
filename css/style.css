@@ -231,3 +231,20 @@ button:active {
 #loading-status[hidden] {
     display: none;
 }
+
+.back-link {
+    display: block;
+    width: fit-content;
+    margin: 20px auto;
+    padding: 10px 24px;
+    background-color: #d9381e;
+    color: #ffffff;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 30px;
+    transition: background-color 0.2s;
+}
+
+.back-link:hover {
+    background-color: #a62a15;
+}
